@@ -636,20 +636,34 @@
               <div
                 class="flex flex-col gap-3 w-full lg:w-auto lg:min-w-[320px]"
               >
-                <div class="flex flex-col lg:flex-row gap-3">
-                  <input
-                    id="filtroBusca"
-                    type="search"
-                    placeholder="Pesquisar por número, fornecedor ou observação"
-                    oninput="debounceLoadNotas()"
-                    class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full"
-                  />
-                  <input
-                    id="filtroData"
-                    type="date"
-                    onchange="loadNotas()"
-                    class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full lg:w-auto"
-                  />
+                <div class="flex flex-col lg:flex-row lg:items-end gap-3">
+                  <div class="w-full lg:flex-1 min-w-0">
+                    <label
+                      for="filtroBusca"
+                      class="hidden lg:block text-xs text-transparent mb-1"
+                      >.</label
+                    >
+                    <input
+                      id="filtroBusca"
+                      type="search"
+                      placeholder="Pesquisar por número, fornecedor ou observação"
+                      oninput="debounceLoadNotas()"
+                      class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full min-w-0"
+                    />
+                  </div>
+                  <div class="w-full lg:w-auto">
+                    <label
+                      for="filtroData"
+                      class="block text-xs text-stone-500 dark:text-neutral-500 mb-1"
+                      >Data de criação</label
+                    >
+                    <input
+                      id="filtroData"
+                      type="date"
+                      onchange="loadNotas()"
+                      class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full lg:w-auto"
+                    />
+                  </div>
                 </div>
                 <div class="flex flex-col lg:flex-row gap-3">
                   <select
