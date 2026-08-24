@@ -108,7 +108,9 @@ class NotaFiscalSerializer(serializers.ModelSerializer):
         ]
 
     def get_anexos(self, obj):
-        return AnexoNotaFiscalSerializer(obj.anexos.all(), many=True, context=self.context).data
+        return AnexoNotaFiscalSerializer(
+            obj.anexos.all(), many=True, context=self.context
+        ).data
 
     def validate_chave_acesso(self, value):
         return validar_chave_acesso(value)

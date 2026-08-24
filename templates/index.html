@@ -620,7 +620,7 @@
           <!-- ===== Notas ===== -->
           <section id="tab-notas" class="tab hidden p-4 sm:p-6 lg:p-8">
             <div
-              class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 sm:mb-6"
+              class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4 sm:mb-6"
             >
               <div>
                 <h2
@@ -634,9 +634,9 @@
                 ></p>
               </div>
               <div
-                class="flex flex-col gap-3 w-full sm:w-auto sm:min-w-[320px]"
+                class="flex flex-col gap-3 w-full lg:w-auto lg:min-w-[320px]"
               >
-                <div class="flex flex-col sm:flex-row gap-3">
+                <div class="flex flex-col lg:flex-row gap-3">
                   <input
                     id="filtroBusca"
                     type="search"
@@ -648,21 +648,21 @@
                     id="filtroData"
                     type="date"
                     onchange="loadNotas()"
-                    class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full sm:w-auto"
+                    class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full lg:w-auto"
                   />
                 </div>
-                <div class="flex flex-col sm:flex-row gap-3">
+                <div class="flex flex-col lg:flex-row gap-3">
                   <select
                     id="filtroFornecedor"
                     onchange="loadNotas()"
-                    class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full sm:w-auto text-center"
+                    class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full lg:w-auto text-center"
                   >
                     <option value="">Todos os fornecedores</option>
                   </select>
                   <select
                     id="filtroStatus"
                     onchange="loadNotas()"
-                    class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full sm:w-auto text-center"
+                    class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full lg:w-auto text-center"
                   >
                     <option value="">Todos os status</option>
                     <option value="em_analise">Em análise</option>
@@ -671,7 +671,7 @@
                   <select
                     id="filtroLoja"
                     onchange="loadNotas()"
-                    class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full sm:w-auto text-center"
+                    class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full lg:w-auto text-center"
                   >
                     <option value="">Todas as lojas</option>
                     <option value="canguaretama">Canguaretama</option>
@@ -683,7 +683,7 @@
             </div>
 
             <div
-              class="hidden sm:block bg-brand-50 dark:bg-neutral-900 border border-stone-300 dark:border-neutral-800 rounded-xl overflow-hidden shadow-soft"
+              class="hidden lg:block bg-brand-50 dark:bg-neutral-900 border border-stone-300 dark:border-neutral-800 rounded-xl overflow-hidden shadow-soft"
             >
               <div class="overflow-x-auto">
                 <table class="w-full text-sm">
@@ -710,7 +710,7 @@
               </div>
             </div>
 
-            <div id="notasCards" class="sm:hidden space-y-3"></div>
+            <div id="notasCards" class="lg:hidden space-y-3"></div>
           </section>
 
           <!-- ===== Relatório ===== -->
@@ -1644,8 +1644,8 @@
                 .map(
                   (n) => `
             <tr class="row-hover">
-                <td class="px-4 py-3 font-medium text-stone-900 dark:text-neutral-100 align-top">${n.numero_nota}</td>
-                <td class="px-4 py-3 text-stone-700 dark:text-neutral-300 align-top">${n.fornecedor_nome}</td>
+                <td class="px-4 py-3 font-medium text-stone-900 dark:text-neutral-100 align-top max-w-[140px] break-all">${n.numero_nota}</td>
+                <td class="px-4 py-3 text-stone-700 dark:text-neutral-300 align-top max-w-[160px] truncate">${n.fornecedor_nome}</td>
                 <td class="px-4 py-3 align-top">${badgeStatus(n.status)}</td>
                 <td class="px-4 py-3 align-top">
                     <div class="text-stone-700 dark:text-neutral-300">${fmtDate(n.data_criacao)}</div>
@@ -1665,14 +1665,14 @@
                 <td class="px-4 py-3 align-top">
                     ${
                       n.observacao
-                        ? `<div class="text-xs text-stone-600 dark:text-neutral-400 max-w-xs whitespace-pre-wrap break-words">${n.observacao}</div>`
+                        ? `<div class="text-xs text-stone-600 dark:text-neutral-400 max-w-xs max-h-24 overflow-y-auto whitespace-pre-wrap break-words pr-1">${n.observacao}</div>`
                         : '<span class="text-xs text-stone-400 dark:text-neutral-500">—</span>'
                     }
                     ${
                       n.observacao_resposta
                         ? `<div class="mt-2 text-sm bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900 rounded-md p-2">
                               <div class="text-xs text-emerald-700 font-semibold">Resposta de ${n.observacao_resposta_por || "—"}</div>
-                              <div class="text-sm text-stone-700 dark:text-neutral-300 whitespace-pre-wrap break-words">${n.observacao_resposta}</div>
+                              <div class="text-sm text-stone-700 dark:text-neutral-300 whitespace-pre-wrap break-words max-h-24 overflow-y-auto pr-1">${n.observacao_resposta}</div>
                               <div class="text-xs text-stone-500 dark:text-neutral-500 mt-1">em ${fmtDate(n.observacao_resposta_data)}</div>
                            </div>`
                         : ""
@@ -1746,7 +1746,7 @@
                         ? `
                         <div class="flex items-start gap-2 text-stone-600 dark:text-neutral-400">
                             <i data-lucide="message-square" class="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-stone-400 dark:text-neutral-500"></i>
-                            <span class="text-stone-700 dark:text-neutral-300 break-words whitespace-pre-wrap overflow-hidden w-full observacao-text">${n.observacao}</span>
+                            <span class="text-stone-700 dark:text-neutral-300 break-words whitespace-pre-wrap max-h-20 overflow-y-auto block w-full observacao-text">${n.observacao}</span>
                         </div>
                     `
                         : ""
@@ -1756,7 +1756,7 @@
                         ? `
                         <div class="mt-2 bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900 rounded-md p-2">
                             <div class="text-xs text-emerald-700 font-semibold">Resposta de ${n.observacao_resposta_por || "—"}</div>
-                            <div class="text-sm text-stone-700 dark:text-neutral-300 whitespace-pre-wrap break-words">${n.observacao_resposta}</div>
+                            <div class="text-sm text-stone-700 dark:text-neutral-300 whitespace-pre-wrap break-words max-h-20 overflow-y-auto pr-1">${n.observacao_resposta}</div>
                             <div class="text-xs text-stone-500 dark:text-neutral-500 mt-1">em ${fmtDate(n.observacao_resposta_data)}</div>
                         </div>
                       `
