@@ -641,7 +641,7 @@
                     id="filtroBusca"
                     type="search"
                     placeholder="Pesquisar por número, fornecedor ou observação"
-                    oninput="loadNotas()"
+                    oninput="debounceLoadNotas()"
                     class="border border-stone-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-sm bg-brand-50 dark:bg-neutral-900 text-stone-900 dark:text-neutral-100 shadow-soft w-full"
                   />
                   <input
@@ -1619,11 +1619,65 @@
         });
 
       // ===== FUNÇÃO LOAD NOTAS CORRIGIDA =====
+      let notasDebounceTimer;
+      function debounceLoadNotas() {
+        clearTimeout(notasDebounceTimer);
+        notasDebounceTimer = setTimeout(loadNotas, 350);
+      }
+
+      function skeletonNotasRows(rows = 5) {
+        const bar = (w) =>
+          `<div class="h-3.5 ${w} bg-stone-200 dark:bg-neutral-800 rounded animate-pulse"></div>`;
+        return Array.from({ length: rows })
+          .map(
+            () => `
+            <tr>
+                <td class="px-4 py-3">${bar("w-24")}</td>
+                <td class="px-4 py-3">${bar("w-28")}</td>
+                <td class="px-4 py-3"><div class="h-5 w-20 bg-stone-200 dark:bg-neutral-800 rounded-full animate-pulse"></div></td>
+                <td class="px-4 py-3 space-y-1.5">${bar("w-24")}${bar("w-16")}</td>
+                <td class="px-4 py-3">${bar("w-20")}</td>
+                <td class="px-4 py-3">${bar("w-20")}</td>
+                <td class="px-4 py-3">${bar("w-36")}</td>
+                <td class="px-4 py-3">${bar("w-16")}</td>
+                <td class="px-4 py-3 text-right"><div class="h-7 w-20 bg-stone-200 dark:bg-neutral-800 rounded-md animate-pulse ml-auto"></div></td>
+            </tr>
+        `,
+          )
+          .join("");
+      }
+
+      function skeletonNotasCards(count = 4) {
+        const bar = (w, h = "h-3.5") =>
+          `<div class="${h} ${w} bg-stone-200 dark:bg-neutral-800 rounded animate-pulse"></div>`;
+        return Array.from({ length: count })
+          .map(
+            () => `
+            <div class="bg-brand-50 dark:bg-neutral-900 border border-stone-300 dark:border-neutral-800 rounded-xl p-4 shadow-soft">
+                <div class="flex items-start justify-between gap-3 mb-3">
+                    <div class="min-w-0 flex-1 space-y-2">
+                        ${bar("w-28", "h-4")}
+                        ${bar("w-36")}
+                    </div>
+                    <div class="h-5 w-20 bg-stone-200 dark:bg-neutral-800 rounded-full animate-pulse"></div>
+                </div>
+                <div class="space-y-2 py-2">
+                    ${bar("w-full")}
+                    ${bar("w-2/3")}
+                </div>
+            </div>
+        `,
+          )
+          .join("");
+      }
+
       async function loadNotas() {
         document.getElementById("notasSubtitle").textContent =
           user.is_fiscal || user.is_compras
             ? "Todas as notas do sistema."
             : "Notas criadas por você.";
+        document.getElementById("notasBody").innerHTML = skeletonNotasRows();
+        document.getElementById("notasCards").innerHTML = skeletonNotasCards();
         const status = document.getElementById("filtroStatus").value;
         const loja = document.getElementById("filtroLoja").value;
         const search = document.getElementById("filtroBusca").value.trim();
