@@ -1,6 +1,4 @@
 import re
-from django.db import connection
-from django.db.utils import OperationalError, ProgrammingError
 from rest_framework import serializers
 from validate_docbr import CNPJ
 from .models import Fornecedor, NotaFiscal, HistoricoNotaFiscal, AnexoNotaFiscal
@@ -110,21 +108,7 @@ class NotaFiscalSerializer(serializers.ModelSerializer):
         ]
 
     def get_anexos(self, obj):
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT 1 FROM information_schema.tables WHERE table_name = 'notas_anexonotafiscal'")
-                exists = cursor.fetchone() is not None
-        except Exception:
-            exists = False
-
-        if not exists:
-            return []
-
-        try:
-            queryset = obj.anexos.all()
-        except (ProgrammingError, OperationalError):
-            return []
-        return AnexoNotaFiscalSerializer(queryset, many=True, context=self.context).data
+        return AnexoNotaFiscalSerializer(obj.anexos.all(), many=True, context=self.context).data
 
     def validate_chave_acesso(self, value):
         return validar_chave_acesso(value)
