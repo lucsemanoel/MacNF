@@ -725,6 +725,21 @@
             </div>
 
             <div id="notasCards" class="lg:hidden space-y-3"></div>
+
+            <div id="notasMais" class="hidden mt-4 text-center">
+              <p
+                id="notasContador"
+                class="text-xs text-stone-500 dark:text-neutral-400 mb-2"
+              ></p>
+              <button
+                id="btnCarregarMais"
+                type="button"
+                onclick="carregarMaisNotas()"
+                class="w-full sm:w-auto border border-stone-300 dark:border-neutral-700 rounded-lg px-5 py-2.5 text-sm font-medium bg-brand-50 dark:bg-neutral-900 text-stone-700 dark:text-neutral-200 hover:bg-stone-100 dark:hover:bg-neutral-800 shadow-soft transition touch-manipulation disabled:opacity-60"
+              >
+                Carregar mais
+              </button>
+            </div>
           </section>
 
           <!-- ===== Relatório ===== -->
@@ -1147,7 +1162,7 @@
             });
             showToast("Resposta removida.", "success");
             fecharResponseModal();
-            loadNotas();
+            recarregarNotas();
           } catch (err) {
             let msg = "Erro ao remover resposta.";
             try {
@@ -1175,7 +1190,7 @@
             });
             showToast("Resposta enviada.", "success");
             fecharResponseModal();
-            loadNotas();
+            recarregarNotas();
           } catch (err) {
             let msg = "Erro ao enviar resposta.";
             try {
@@ -1436,8 +1451,10 @@
           document.getElementById("statLancadas").textContent =
             s.lancadas_total;
 
-          const data = await api("GET", "/notas/");
-          const list = (data.results || data).slice(0, 5);
+          const data = await api("GET", "/notas/", null, false, {
+            limit: 5,
+          });
+          const list = data.results || data;
           document.getElementById("dashRecent").innerHTML = list.length
             ? list
                 .map(
@@ -1636,7 +1653,21 @@
       let notasDebounceTimer;
       function debounceLoadNotas() {
         clearTimeout(notasDebounceTimer);
-        notasDebounceTimer = setTimeout(loadNotas, 350);
+        notasDebounceTimer = setTimeout(() => loadNotas(), 350);
+      }
+
+      const NOTAS_POR_PAGINA = 30;
+      let notasLista = [];
+      let notasRequisicao = 0; // descarta respostas de buscas já substituídas
+
+      // Busca as próximas notas e junta com as que já estão na tela
+      function carregarMaisNotas() {
+        return loadNotas("mais");
+      }
+
+      // Atualiza a lista após uma ação sem voltar para as 30 primeiras
+      function recarregarNotas() {
+        return loadNotas("recarregar");
       }
 
       function skeletonNotasRows(rows = 5) {
@@ -1685,13 +1716,22 @@
           .join("");
       }
 
-      async function loadNotas() {
+      async function loadNotas(modo = "inicio") {
+        const requisicao = ++notasRequisicao;
+        const btnMais = document.getElementById("btnCarregarMais");
+        btnMais.disabled = true;
+        btnMais.textContent = modo === "mais" ? "Carregando..." : "Carregar mais";
         document.getElementById("notasSubtitle").textContent =
           user.is_fiscal || user.is_compras
             ? "Todas as notas do sistema."
             : "Notas criadas por você.";
-        document.getElementById("notasBody").innerHTML = skeletonNotasRows();
-        document.getElementById("notasCards").innerHTML = skeletonNotasCards();
+        if (modo === "inicio") {
+          notasLista = [];
+          document.getElementById("notasMais").classList.add("hidden");
+          document.getElementById("notasBody").innerHTML = skeletonNotasRows();
+          document.getElementById("notasCards").innerHTML =
+            skeletonNotasCards();
+        }
         const status = document.getElementById("filtroStatus").value;
         const loja = document.getElementById("filtroLoja").value;
         const search = document.getElementById("filtroBusca").value.trim();
@@ -1702,10 +1742,30 @@
             search,
             fornecedor,
             data_criacao: dataFiltro,
+            status,
+            loja,
+            limit:
+              modo === "recarregar"
+                ? Math.max(NOTAS_POR_PAGINA, notasLista.length)
+                : NOTAS_POR_PAGINA,
+            offset: modo === "mais" ? notasLista.length : 0,
           });
-          let list = data.results || data;
-          if (status) list = list.filter((n) => n.status === status);
-          if (loja) list = list.filter((n) => n.loja === loja);
+          if (requisicao !== notasRequisicao) return;
+          if (modo === "mais") {
+            // Uma nota criada nesse meio tempo desloca a página: ignora repetidas
+            const ids = new Set(notasLista.map((n) => n.id));
+            notasLista = notasLista.concat(
+              data.results.filter((n) => !ids.has(n.id)),
+            );
+          } else {
+            notasLista = data.results;
+          }
+          const list = notasLista;
+          document.getElementById("notasContador").textContent =
+            `Mostrando ${list.length} de ${data.count} notas`;
+          document
+            .getElementById("notasMais")
+            .classList.toggle("hidden", !data.next);
           // ===== TABELA DESKTOP =====
           document.getElementById("notasBody").innerHTML = list.length
             ? list
@@ -1883,7 +1943,12 @@
 
           lucide.createIcons();
         } catch (e) {
-          showToast(e.message, "error");
+          if (requisicao === notasRequisicao) showToast(e.message, "error");
+        } finally {
+          if (requisicao === notasRequisicao) {
+            btnMais.disabled = false;
+            btnMais.textContent = "Carregar mais";
+          }
         }
       }
 
@@ -1904,7 +1969,7 @@
         try {
           await api("POST", `/notas/${id}/lancar/`, {});
           showToast("Nota lançada com sucesso!", "success");
-          loadNotas();
+          recarregarNotas();
         } catch (e) {
           showToast("Erro: " + e.message, "error");
         }
@@ -1923,7 +1988,7 @@
           fornecedoresCache = null;
 
           // Recarrega as listas
-          loadNotas();
+          recarregarNotas();
           loadDashboard();
 
           // Se estiver na tela de nova nota, recarrega o select de fornecedores
@@ -1992,7 +2057,7 @@
             });
             showToast("Nota atualizada!", "success");
             fecharEditModal();
-            loadNotas();
+            recarregarNotas();
           } catch (err) {
             let msg = "Erro ao atualizar.";
             try {

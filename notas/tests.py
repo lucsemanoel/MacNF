@@ -5,6 +5,7 @@ from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 from rest_framework.authtoken.models import Token
 
@@ -72,6 +73,54 @@ class NotaFiscalApiTests(TestCase):
         data = response.json()
         self.assertEqual(len(data), 1)
         self.assertEqual(data[0]["id"], nota.id)
+
+    def _criar_notas(self, quantidade, prefixo="9", **overrides):
+        for i in range(quantidade):
+            nota = self._make_nota(
+                numero_nota=f"{prefixo}{i}",
+                chave_acesso=f"{prefixo}{i:043d}",
+                **overrides,
+            )
+            HistoricoNotaFiscal.objects.create(
+                nota=nota, acao="criada", usuario=self.user
+            )
+
+    def test_paginacao_percorre_todas_as_notas_sem_repetir(self):
+        self._criar_notas(35)
+
+        primeira = self.client.get("/api/notas/", {"limit": 30}).json()
+        segunda = self.client.get("/api/notas/", {"limit": 30, "offset": 30}).json()
+
+        self.assertEqual(primeira["count"], 35)
+        self.assertEqual(len(primeira["results"]), 30)
+        self.assertIsNotNone(primeira["next"])
+        self.assertEqual(len(segunda["results"]), 5)
+        self.assertIsNone(segunda["next"])
+        ids = {n["id"] for n in primeira["results"] + segunda["results"]}
+        self.assertEqual(len(ids), 35)
+
+    def test_filtros_de_status_e_loja_valem_antes_da_paginacao(self):
+        self._criar_notas(2, prefixo="1", status="lancada", loja="pipa")
+        self._criar_notas(3, prefixo="2", status="em_analise", loja="pipa")
+        self._criar_notas(5, prefixo="3", status="lancada", loja="gostoso")
+
+        data = self.client.get(
+            "/api/notas/", {"limit": 1, "status": "lancada", "loja": "pipa"}
+        ).json()
+
+        self.assertEqual(data["count"], 2)
+        self.assertEqual(data["results"][0]["loja"], "pipa")
+        self.assertEqual(data["results"][0]["status"], "lancada")
+
+    def test_consultas_da_lista_nao_crescem_com_o_numero_de_notas(self):
+        self._criar_notas(10)
+
+        with CaptureQueriesContext(connection) as poucas:
+            self.client.get("/api/notas/", {"limit": 2})
+        with CaptureQueriesContext(connection) as muitas:
+            self.client.get("/api/notas/", {"limit": 10})
+
+        self.assertEqual(len(poucas), len(muitas))
 
     def test_envio_multiplo_de_arquivos_cria_anexo(self):
         arquivo1 = SimpleUploadedFile(
