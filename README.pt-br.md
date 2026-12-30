@@ -1,8 +1,10 @@
 # MacNF
 
-Backend construído com Django e Django REST Framework para gerenciar notas fiscais de fornecedores em múltiplas lojas, com um fluxo de aprovação baseado em papéis entre o estoquista e o setor fiscal.
+Sistema de gestão de notas fiscais de fornecedores em várias lojas, com um fluxo de aprovação entre estoquista, compras e setor fiscal. Feito com Django e Django REST Framework.
 
-O sistema valida CNPJ e chave de acesso de NFe com cálculo real de dígito verificador, comprime imagens enviadas automaticamente, mantém um histórico completo de ações por nota, e vem com um frontend simples de página única (`index.html` + `style.css`) com modo claro/escuro.
+Substituiu o controle de notas pelo WhatsApp na Mac Madeiras, onde está em produção em 3 lojas, com mais de 11 usuários e mais de 250 notas por mês.
+
+O sistema valida CNPJ e chave de acesso de NFe com cálculo real de dígito verificador, comprime imagens enviadas automaticamente, mantém um histórico completo de ações por nota, e vem com um frontend de página única com modo claro e escuro.
 
 ---
 
@@ -11,17 +13,29 @@ O sistema valida CNPJ e chave de acesso de NFe com cálculo real de dígito veri
 | Funcionalidade                  | Descrição                                                                                                    |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Gestão de Fornecedores          | CRUD de fornecedores com validação real de CNPJ (dígito verificador)                                         |
-| Fluxo de Notas Fiscais          | Status: `pendente` → `em_analise` → `lancada`, com regras de permissão em cada etapa                         |
-| Permissões por Papel            | Três papéis via Grupos do Django: `estoquista`, `setor_fiscal` e `setor_compras`                             |
+| Fluxo de Notas Fiscais          | A nota nova já entra `em_analise` e depois vai para `lancada`, quando fica travada                           |
+| Permissões por Papel            | Três papéis via Grupos do Django; veja [Papéis](#papéis)                                                     |
 | Validação de Chave de Acesso    | Chave de acesso da NFe validada com algoritmo real de dígito verificador (módulo 11)                         |
-| Upload e Compressão de Arquivos | Aceita PDF/JPG/PNG/HEIC/WEBP (máx. 10 MB); imagens são comprimidas e convertidas para JPEG automaticamente   |
+| Upload e Compressão de Arquivos | Aceita PDF/JPG/PNG/HEIC/WEBP (máx. 10 MB); JPG, PNG e WEBP são reduzidos e convertidos para JPEG             |
 | Múltiplos Anexos                | Arquivos extras além do documento principal são salvos como anexos separados                                 |
 | Observação e Resposta           | Estoquista pode deixar uma observação; fiscal/compras podem responder, com autor e data registrados          |
-| Histórico de Ações              | Trilha de auditoria completa por nota (criada, editada, enviada, lançada, respondida)                        |
+| Histórico de Ações              | Trilha de auditoria completa por nota (criada, editada, lançada, respondida)                                 |
 | Busca e Filtros                 | Busca por número, chave de acesso, observação ou nome do fornecedor; filtro por fornecedor e data de criação |
-| Estatísticas e Relatórios       | Totais, contagem de lançadas no mês, e relatório por fornecedor filtrado por ano/mês                         |
+| Estatísticas e Relatórios       | Totais, lançadas no mês e relatório por fornecedor, por ano/mês, com exportação em PDF                       |
 | Suporte a Múltiplas Lojas       | Lojas já configuradas: Canguaretama, Praia de Pipa, São Miguel do Gostoso                                    |
-| Autenticação por Token          | Endpoint de login customizado retorna token de autenticação e os papéis do usuário                           |
+| Autenticação por Token          | O login devolve o token e os papéis do usuário; 5 tentativas erradas bloqueiam o IP por 1 hora               |
+
+---
+
+## Papéis
+
+| Ação                                 | `estoquista`     | `setor_compras` | `setor_fiscal` |
+| ------------------------------------ | ---------------- | --------------- | -------------- |
+| Cadastrar nota                       | Sim              | Sim             | Não            |
+| Ver notas                            | Só as próprias   | Todas           | Todas          |
+| Editar ou excluir, antes de lançar   | Só as próprias   | Todas           | Todas          |
+| Lançar nota e ver o relatório        | Não              | Sim             | Sim            |
+| Gerenciar fornecedores               | Sim              | Sim             | Sim            |
 
 ---
 
@@ -34,6 +48,8 @@ Caminho base: `/api/`
 | Método | Endpoint      | Descrição                                        |
 | ------ | ------------- | ------------------------------------------------ |
 | POST   | `/api/login/` | Autentica e retorna um token + papéis do usuário |
+
+O token vai no cabeçalho `Authorization: Token <token>`.
 
 **Fornecedores**
 
@@ -62,17 +78,15 @@ Caminho base: `/api/`
 
 ## Screenshots
 
-**Login**
-![Login](docs/screenshots/login.png)
+Os dados da empresa e dos usuários estão borrados.
 
-**Lista de Notas**
-![Lista de Notas](docs/screenshots/notas-list.png)
+| Lista de notas | Nova nota |
+| --- | --- |
+| ![Lista de notas](docs/screenshots/notas-list.png) | ![Nova nota](docs/screenshots/nota-create.png) |
 
-**Nova Nota**
-![Nova Nota](docs/screenshots/nota-create.png)
-
-**Relatório**
-![Relatório](docs/screenshots/relatorio.png)
+| Relatório | Login |
+| --- | --- |
+| ![Relatório](docs/screenshots/relatorio.png) | ![Login](docs/screenshots/login.png) |
 
 ---
 
@@ -85,16 +99,15 @@ Caminho base: `/api/`
 │   ├── views.py                # ViewSets + ações customizadas (lancar, stats, relatorio)
 │   ├── permissions.py          # Classes de permissão por papel
 │   ├── signals.py              # Remove arquivos do storage ao excluir uma nota
+│   ├── static/notas/style.css  # Estilo do frontend (modo claro/escuro, mobile-first)
 │   ├── tests.py
 │   └── urls.py                 # Rotas DRF
-├── <projeto>/                  # Configurações do projeto Django
+├── macnf/                      # Configurações do projeto Django
 │   ├── settings.py
-│   └── urls.py                 # URLconf raiz (/, /admin/, /api/)
+│   └── urls.py                 # URLconf raiz (/, /api/ e o admin opcional)
 ├── templates/
 │   └── index.html              # Frontend de página única
-├── static/
-│   └── style.css                # Estilo do frontend (modo claro/escuro, mobile-first)
-├── Procfile                    # Definição de processo para o Heroku
+├── Procfile                    # Comandos de publicação
 ├── runtime.txt                 # Versão do Python fixada
 ├── requirements.txt
 └── manage.py
@@ -109,10 +122,8 @@ Caminho base: `/api/`
 - Python 3.12
 - Django 6.0.6
 - Django REST Framework 3.17.1
-- django-filter — filtragem de queries
 - django-cors-headers — tratamento de CORS
 - django-axes — proteção contra força bruta no login
-- djangorestframework-simplejwt — suporte a JWT
 - Pillow — compressão de imagens no upload
 - validate-docbr — validação de CNPJ
 - psycopg2-binary — driver PostgreSQL
@@ -122,14 +133,16 @@ Caminho base: `/api/`
 
 **Frontend**
 
-- HTML5
+- HTML5 e JavaScript (vanilla)
 - CSS3 (customizado, mobile-first, modo claro/escuro)
+- jsPDF — exportação do relatório
 
 **Deploy**
 
 - Gunicorn (servidor WSGI)
-- Deploy estilo Heroku (`Procfile` + `runtime.txt`)
+- Railway (`Procfile` + `runtime.txt`)
 - PostgreSQL
+- Cloudflare R2 — arquivos, com links assinados que expiram em 1 hora
 
 ---
 
@@ -138,8 +151,8 @@ Caminho base: `/api/`
 **1. Clonar o repositório**
 
 ```bash
-git clone <repository-url>
-cd macnf
+git clone https://github.com/lucsemanoel/MacNF.git
+cd MacNF
 ```
 
 **2. Criar e ativar o ambiente virtual**
@@ -147,7 +160,7 @@ cd macnf
 ```bash
 python -m venv venv
 # Windows
-.\venv\Scripts\Activate
+.\venv\Scripts\Activate.ps1
 # Linux/Mac
 source venv/bin/activate
 ```
@@ -160,13 +173,22 @@ pip install -r requirements.txt
 
 **4. Configurar variáveis de ambiente**
 
-Crie um arquivo `.env` com as credenciais de banco de dados e storage (usadas via `python-decouple`), por exemplo:
+Crie um arquivo `.env` na raiz do projeto:
 
 ```
 SECRET_KEY=sua-chave-secreta
 DEBUG=True
-DATABASE_URL=postgres://usuario:senha@localhost:5432/notas_fiscais
+ALLOWED_HOSTS=localhost,127.0.0.1
 ```
+
+| Variável            | Padrão               | Para que serve                                                            |
+| ------------------- | -------------------- | ------------------------------------------------------------------------- |
+| `SECRET_KEY`        | valor inseguro       | Chave secreta do Django; em produção, defina sempre a sua                 |
+| `DEBUG`             | `False`              | Com `False`, todo acesso é redirecionado para HTTPS                       |
+| `ALLOWED_HOSTS`     | endereço de produção | Endereços aceitos, separados por vírgula                                  |
+| `DATABASE_URL`      | `db.sqlite3`         | Banco, ex.: `postgres://usuario:senha@localhost:5432/notas_fiscais`       |
+| `USE_CLOUDFLARE_R2` | `False`              | Com `True`, guarda os arquivos no R2 e exige as variáveis `AWS_*`         |
+| `ENABLE_ADMIN`      | desligado            | Com `true`, liga o admin do Django; exige também `ADMIN_PATH`             |
 
 **5. Aplicar as migrações**
 
@@ -174,11 +196,14 @@ DATABASE_URL=postgres://usuario:senha@localhost:5432/notas_fiscais
 python manage.py migrate
 ```
 
-**6. Criar um superusuário**
+**6. Criar os grupos dos papéis e um superusuário**
 
 ```bash
+python manage.py shell -c "from django.contrib.auth.models import Group; [Group.objects.get_or_create(name=n) for n in ('estoquista', 'setor_fiscal', 'setor_compras')]"
 python manage.py createsuperuser
 ```
+
+O superusuário tem todos os papéis.
 
 **7. Iniciar o servidor**
 
@@ -188,11 +213,30 @@ python manage.py runserver
 
 Acesse em `http://127.0.0.1:8000/`
 
-> Depois de criar o superusuário, adicione-o ao grupo `estoquista`, `setor_fiscal` ou `setor_compras` pelo admin do Django para conceder as permissões do papel correspondente.
+**8. Dar papéis a outros usuários (opcional)**
+
+Os usuários entram nos grupos pelo admin do Django, que vem desligado. `ENABLE_ADMIN` e `ADMIN_PATH` são lidos do ambiente do sistema, não do `.env`:
+
+```bash
+# Windows (PowerShell)
+$env:ENABLE_ADMIN="true"; $env:ADMIN_PATH="admin/"; python manage.py runserver
+# Linux/Mac
+ENABLE_ADMIN=true ADMIN_PATH=admin/ python manage.py runserver
+```
 
 ---
 
-## Autores
+## Testes
+
+```bash
+python manage.py test
+```
+
+Os 4 testes cobrem busca e filtros, envio de vários arquivos, remoção dos arquivos ao excluir a nota e leitura das notas quando falta a tabela de anexos. Este último muda a estrutura do banco durante o teste e não roda no SQLite.
+
+---
+
+## Autor
 
 - [Lucas Emanoel da Silva Freitas](https://www.linkedin.com/in/lucas-emanoel-38a440238/)
 
