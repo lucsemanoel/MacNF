@@ -6,6 +6,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.authtoken.models import Token
 
@@ -62,8 +63,16 @@ class FornecedorViewSet(viewsets.ModelViewSet):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class NotaFiscalPagination(LimitOffsetPagination):
+    """Pagina só quando a requisição envia ?limit=; sem ele, devolve a lista completa."""
+
+    default_limit = None
+    max_limit = 200
+
+
 class NotaFiscalViewSet(viewsets.ModelViewSet):
     serializer_class = NotaFiscalSerializer
+    pagination_class = NotaFiscalPagination
     permission_classes = [NotaFiscalPermission]
 
     def get_queryset(self):
@@ -74,9 +83,18 @@ class NotaFiscalViewSet(viewsets.ModelViewSet):
         if is_estoquista(self.request.user) and not self.request.user.is_superuser:
             qs = qs.filter(criado_por=self.request.user)
 
+        if self.action == "list":
+            # Evita consultas extras por nota ao serializar a lista. O "-id"
+            # desempata datas iguais, para a paginação não repetir nem pular notas.
+            qs = qs.prefetch_related("anexos", "historico__usuario").order_by(
+                "-data_criacao", "-id"
+            )
+
         search = (self.request.query_params.get("search") or "").strip()
         fornecedor_id = self.request.query_params.get("fornecedor")
         data_criacao = self.request.query_params.get("data_criacao")
+        status_nota = self.request.query_params.get("status")
+        loja = self.request.query_params.get("loja")
 
         if search:
             qs = qs.filter(
@@ -89,6 +107,10 @@ class NotaFiscalViewSet(viewsets.ModelViewSet):
             qs = qs.filter(fornecedor_id=fornecedor_id)
         if data_criacao:
             qs = qs.filter(data_criacao__date=data_criacao)
+        if status_nota:
+            qs = qs.filter(status=status_nota)
+        if loja:
+            qs = qs.filter(loja=loja)
 
         return qs
 
